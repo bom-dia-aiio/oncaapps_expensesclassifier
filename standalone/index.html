@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnçaApps - Despesas - Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --neon: #C6F366;
+            --dark-deep: #050605;
+            --dark-surface: #0E120E;
+            --dark-surface2: #121612;
+            --neutral-light: #D9D9D9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--dark-deep);
+            color: var(--neutral-light);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            background: var(--dark-surface);
+            border-bottom: 1px solid var(--dark-surface2);
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            border-radius: 20px;
+        }
+
+        .header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--neon);
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--neutral-light);
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .filters {
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-surface2);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--neutral-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .filter-group input {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--dark-surface2);
+            border: 1px solid var(--dark-surface2);
+            border-radius: 12px;
+            color: var(--neutral-light);
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--neon);
+            box-shadow: 0 0 0 3px rgba(198, 243, 102, 0.1);
+        }
+
+        .btn-export {
+            background: var(--neon);
+            color: var(--dark-deep);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .btn-export:hover {
+            box-shadow: 0 0 20px rgba(198, 243, 102, 0.3);
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .kpi-card {
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-surface2);
+            border-radius: 20px;
+            padding: 1.5rem;
+        }
+
+        .kpi-label {
+            font-size: 0.875rem;
+            color: var(--neutral-light);
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--neon);
+        }
+
+        .summary {
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-surface2);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .summary h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--neon);
+            margin-bottom: 1rem;
+        }
+
+        .summary-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .summary-chip {
+            padding: 0.5rem 1rem;
+            background: var(--dark-surface2);
+            border: 1px solid rgba(198, 243, 102, 0.3);
+            border-radius: 12px;
+            font-size: 0.875rem;
+        }
+
+        .summary-chip .category {
+            color: var(--neutral-light);
+        }
+
+        .summary-chip .amount {
+            color: var(--neon);
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        .table-container {
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-surface2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: var(--dark-surface2);
+        }
+
+        th {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--neon);
+            border-bottom: 1px solid var(--dark-surface2);
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            color: var(--neutral-light);
+            border-bottom: 1px solid var(--dark-surface2);
+        }
+
+        tbody tr:hover {
+            background: rgba(18, 22, 18, 0.5);
+        }
+
+        .amount {
+            text-align: right;
+            color: var(--neon);
+            font-weight: 600;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 3rem;
+            color: var(--neutral-light);
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>OnçaApps - Despesas</h1>
+                    <p>Preview Standalone - Dados Mockados</p>
+                </div>
+                <button onclick="logout()" style="background: transparent; border: 1px solid var(--dark-surface2); color: var(--neutral-light); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--neon)'; this.style.color='var(--neon)'" onmouseout="this.style.borderColor='var(--dark-surface2)'; this.style.color='var(--neutral-light)'">
+                    Sair
+                </button>
+            </div>
+        </div>
+
+        <div class="filters">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label>Base</label>
+                    <input type="text" id="filter-base" placeholder="Ex: Perigara">
+                </div>
+                <div class="filter-group">
+                    <label>De</label>
+                    <input type="date" id="filter-from">
+                </div>
+                <div class="filter-group">
+                    <label>Até</label>
+                    <input type="date" id="filter-to">
+                </div>
+                <div class="filter-group">
+                    <label>Categoria</label>
+                    <input type="text" id="filter-category" placeholder="Ex: COD" maxlength="20">
+                </div>
+                <div class="filter-group">
+                    <label>Buscar</label>
+                    <input type="text" id="filter-search" placeholder="Descrição...">
+                </div>
+            </div>
+            <button class="btn-export" onclick="exportToExcel()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+                Exportar .xlsx
+            </button>
+        </div>
+
+        <div class="kpis">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Geral</div>
+                <div class="kpi-value" id="kpi-total">R$ 0,00</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Lançamentos</div>
+                <div class="kpi-value" id="kpi-count">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Categorias</div>
+                <div class="kpi-value" id="kpi-categories">0</div>
+            </div>
+        </div>
+
+        <div class="summary" id="summary-section" style="display: none;">
+            <h2>Resumo por Base</h2>
+            <div class="summary-chips" id="summary-chips"></div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Base</th>
+                            <th>Data</th>
+                            <th>Categoria</th>
+                            <th>Descrição</th>
+                            <th class="amount">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenses-table-body">
+                        <tr>
+                            <td colspan="5" class="empty">Carregando...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Verificar se está logado
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = 'login.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('username');
+            window.location.href = 'login.html';
+        }
+
+        // Dados mockados
+        const mockExpenses = [
+            { base: 'Perigara', date: '2024-01-15', category_code: 'COD', description: 'Combustível para veículo', amount: 250.00 },
+            { base: 'Perigara', date: '2024-01-16', category_code: 'COD', description: 'Manutenção preventiva', amount: 450.50 },
+            { base: 'Perigara', date: '2024-01-18', category_code: 'COD', description: 'Material de escritório', amount: 120.75 },
+            { base: 'Perigara', date: '2024-01-20', category_code: 'COD', description: 'Alimentação da equipe', amount: 380.00 },
+            { base: 'Perigara', date: '2024-01-22', category_code: 'COD', description: 'Hospedagem', amount: 650.00 },
+            { base: 'Perigara', date: '2024-02-01', category_code: 'COD', description: 'Combustível', amount: 280.00 },
+            { base: 'Perigara', date: '2024-02-05', category_code: 'COD', description: 'Equipamentos de campo', amount: 1200.00 },
+            { base: 'Perigara', date: '2024-02-10', category_code: 'COD', description: 'Material de limpeza', amount: 95.50 },
+            { base: 'Perigara', date: '2024-02-15', category_code: 'COD', description: 'Alimentação', amount: 420.00 },
+            { base: 'Perigara', date: '2024-02-20', category_code: 'COD', description: 'Manutenção', amount: 320.00 },
+        ];
+
+        let filteredExpenses = [...mockExpenses];
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        function applyFilters() {
+            const base = document.getElementById('filter-base').value.toLowerCase();
+            const from = document.getElementById('filter-from').value;
+            const to = document.getElementById('filter-to').value;
+            const category = document.getElementById('filter-category').value.toLowerCase();
+            const search = document.getElementById('filter-search').value.toLowerCase();
+
+            filteredExpenses = mockExpenses.filter(expense => {
+                if (base && !expense.base.toLowerCase().includes(base)) return false;
+                if (from && expense.date < from) return false;
+                if (to && expense.date > to) return false;
+                if (category && !expense.category_code.toLowerCase().includes(category)) return false;
+                if (search && !expense.description.toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            renderTable();
+            updateKPIs();
+            updateSummary();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('expenses-table-body');
+            
+            if (filteredExpenses.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhuma despesa encontrada</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filteredExpenses.map(expense => `
+                <tr>
+                    <td>${expense.base}</td>
+                    <td>${formatDate(expense.date)}</td>
+                    <td>${expense.category_code}</td>
+                    <td>${expense.description}</td>
+                    <td class="amount">${formatCurrency(expense.amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updateKPIs() {
+            const total = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const categories = new Set(filteredExpenses.map(e => e.category_code));
+
+            document.getElementById('kpi-total').textContent = formatCurrency(total);
+            document.getElementById('kpi-count').textContent = filteredExpenses.length;
+            document.getElementById('kpi-categories').textContent = categories.size;
+        }
+
+        function updateSummary() {
+            const summary = {};
+            filteredExpenses.forEach(expense => {
+                if (!summary[expense.base]) {
+                    summary[expense.base] = 0;
+                }
+                summary[expense.base] += expense.amount;
+            });
+
+            const chips = Object.entries(summary)
+                .sort(([, a], [, b]) => b - a)
+                .map(([base, total]) => `
+                    <div class="summary-chip">
+                        <span class="category">${base}:</span>
+                        <span class="amount">${formatCurrency(total)}</span>
+                    </div>
+                `).join('');
+
+            const summarySection = document.getElementById('summary-section');
+            const summaryChips = document.getElementById('summary-chips');
+            
+            if (chips) {
+                summarySection.style.display = 'block';
+                summaryChips.innerHTML = chips;
+            } else {
+                summarySection.style.display = 'none';
+            }
+        }
+
+        function exportToExcel() {
+            // Criar workbook
+            const wb = XLSX.utils.book_new();
+
+            // Aba 1: Despesas
+            const wsData = [
+                ['Base', 'Data', 'Categoria', 'Descrição', 'Valor'],
+                ...filteredExpenses.map(e => [
+                    e.base,
+                    e.date,
+                    e.category_code,
+                    e.description,
+                    e.amount
+                ])
+            ];
+
+            // Adicionar linha de total
+            const total = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+            wsData.push(['', '', '', 'TOTAL GERAL', total]);
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, 'Despesas');
+
+            // Aba 2: Resumo por Base
+            const summary = {};
+            filteredExpenses.forEach(e => {
+                if (!summary[e.base]) summary[e.base] = 0;
+                summary[e.base] += e.amount;
+            });
+
+            const summaryData = [
+                ['Base', 'Total'],
+                ...Object.entries(summary)
+                    .sort(([, a], [, b]) => b - a)
+                    .map(([base, tot]) => [base, tot]),
+                ['TOTAL GERAL', Object.values(summary).reduce((a, b) => a + b, 0)]
+            ];
+
+            const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo por Base');
+
+            // Download
+            const filename = `despesas_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, filename);
+        }
+
+        // Event listeners
+        document.getElementById('filter-base').addEventListener('input', applyFilters);
+        document.getElementById('filter-from').addEventListener('change', applyFilters);
+        document.getElementById('filter-to').addEventListener('change', applyFilters);
+        document.getElementById('filter-category').addEventListener('input', applyFilters);
+        document.getElementById('filter-search').addEventListener('input', applyFilters);
+
+        // Inicializar
+        renderTable();
+        updateKPIs();
+        updateSummary();
+    </script>
+</body>
+</html>
+
